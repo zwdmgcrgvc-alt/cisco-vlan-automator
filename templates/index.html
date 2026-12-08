@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cisco Switch Automation</title>
+    <style>
+        body { font-family: Arial, sans-serif; background-color: #f4f6f9; margin: 40px; }
+        .container { max-width: 700px; margin: auto; background: #fff; padding: 25px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        h2, h3 { color: #1b365d; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; font-weight: bold; margin-bottom: 5px; }
+        input[type="text"], input[type="password"], input[type="number"] {
+            width: 100%; padding: 8px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 4px;
+        }
+        .vlan-row { display: flex; gap: 10px; margin-bottom: 10px; }
+        .vlan-row input { flex: 1; }
+        button { padding: 10px 15px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; }
+        .btn-add { background-color: #6c757d; color: white; margin-bottom: 15px; }
+        .btn-submit { background-color: #007bff; color: white; width: 100%; font-size: 16px; }
+        .btn-submit:hover { background-color: #0056b3; }
+        .alert-box { background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; padding: 15px; border-radius: 4px; margin-top: 20px; }
+        .log-box { background-color: #e2e3e5; color: #383d41; border: 1px solid #d6d8db; padding: 15px; border-radius: 4px; margin-top: 20px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h2>Cisco Switch VLAN & Hostname Automator</h2>
+    <form method="POST">
+        <h3>1. Switch Connection Details</h3>
+        <div class="form-group">
+            <label>Switch IP Address</label>
+            <input type="text" name="ip_address" placeholder="e.g., 192.168.1.10" required>
+        </div>
+        <div class="form-group">
+            <label>SSH Username</label>
+            <input type="text" name="username" placeholder="admin" required>
+        </div>
+        <div class="form-group">
+            <label>SSH Password</label>
+            <input type="password" name="password" required>
+        </div>
+        <div class="form-group">
+            <label>Enable Secret</label>
+            <input type="password" name="secret" required>
+        </div>
+
+        <h3>2. Device Hostname</h3>
+        <div class="form-group">
+            <label>Target Hostname</label>
+            <input type="text" name="hostname" value="SWITCH_AUTOMATIZADO" required>
+        </div>
+
+        <h3>3. VLAN Configuration</h3>
+        <div id="vlan-container">
+            <div class="vlan-row">
+                <input type="number" name="vlan_id" value="10" placeholder="VLAN ID" required>
+                <input type="text" name="vlan_name" value="VLAN_DATOS" placeholder="VLAN Name" required>
+            </div>
+            <div class="vlan-row">
+                <input type="number" name="vlan_id" value="20" placeholder="VLAN ID" required>
+                <input type="text" name="vlan_name" value="VLAN_VOZ" placeholder="VLAN Name" required>
+            </div>
+            <div class="vlan-row">
+                <input type="number" name="vlan_id" value="50" placeholder="VLAN ID" required>
+                <input type="text" name="vlan_name" value="VLAN_SEGURIDAD" placeholder="VLAN Name" required>
+            </div>
+        </div>
+        <button type="button" class="btn-add" onclick="addVlanRow()">+ Add Another VLAN</button>
+
+        <button type="submit" class="btn-submit">Apply, Save, Backup & Validate</button>
+    </form>
+
+    {% if alerts %}
+    <div class="alert-box">
+        <strong>Validation / Execution Alerts:</strong>
+        <ul>
+            {% for alert in alerts %}
+                <li>{{ alert }}</li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+
+    {% if logs %}
+    <div class="log-box">
+        <strong>Execution Log:</strong>
+        <ul>
+            {% for log in logs %}
+                <li>{{ log }}</li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+    function addVlanRow() {
+        const container = document.getElementById('vlan-container');
+        const row = document.createElement('div');
+        row.className = 'vlan-row';
+        row.innerHTML = `
+            <input type="number" name="vlan_id" placeholder="VLAN ID" required>
+            <input type="text" name="vlan_name" placeholder="VLAN Name" required>
+        `;
+        container.appendChild(row);
+    }
+</script>
+</body>
+</html>
