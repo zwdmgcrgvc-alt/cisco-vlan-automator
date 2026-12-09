@@ -1,1 +1,61 @@
 # Cisco Switch VLAN & Hostname Automator
+
+## 1. General Description
+This project is a Python-based network automation tool featuring a **Flask** web interface and **Netmiko** SSH backend. It enables network engineers to remotely connect to a Cisco IOS switch to configure VLANs, update the device hostname, save the configuration to NVRAM, generate timestamped local configuration backups, and perform automated post-deployment state validation.
+
+## 2. Prerequisites & Installation
+### Prerequisites
+* Python 3.8 or higher
+* Network reachability (SSH enabled) to a physical or simulated Cisco IOS switch
+
+### Installation Steps
+1. **Clone the repository:**
+   ```bash
+   git clone https://github.com/zwdmgcrgvc-alt/cisco-vlan-automator
+   cd cisco-vlan-automator
+   ```
+
+2. **Create and activate a virtual environment:**
+   ```bash
+   python3 -m venv venv
+   source venv/bin/activate
+   ```
+
+3. **Install dependencies:**
+   ```bash
+   pip install -r requirements.txt
+   ```
+
+## 3. Running the Application & Interacting with the Frontend
+1. Start the Flask server:
+   ```bash
+   python app.py
+   ```
+2. Open a web browser and navigate to:
+   ```text
+   http://127.0.0.1:5000
+   ```
+3. **Using the Web Interface:**
+   * **Switch Connection Details:** Enter the target switch's IP address, SSH username, SSH password, and Enable secret.
+   * **Device Hostname:** Enter the target hostname (pre-populated with `SWITCH_AUTOMATIZADO`).
+   * **VLAN Configuration:** Review or edit the pre-loaded VLANs (`10: VLAN_DATOS`, `20: VLAN_VOZ`, `50: VLAN_SEGURIDAD`), or click **+ Add Another VLAN** to add extra entries.
+   * **Execute:** Click **Apply, Save, Backup & Validate**. The page displays a step-by-step execution log and raises a red alert banner if any configuration deviation is detected.
+
+## 4. Implementation Notes
+* **SSH Port Configuration:** `app.py` is currently configured to connect on TCP port `2222` for local Cisco IOS SSH simulator testing (`127.0.0.1:2222`). For production switches using standard SSH, update `"port": 2222` to `"port": 22` in `app.py`.
+* **NVRAM Persistence:** Executes `write memory` after applying VLAN and hostname changes to persist the running configuration to startup-config (NVRAM).
+* **Backup Naming Convention:** Backups are saved locally inside the `backups/` directory using the format `<HOSTNAME>_<YYYYMMDD_HHMMSS>.txt`.
+* **Validation Logic:** Post-deployment, the script inspects `show running-config` and `show vlan brief` using regular expressions to confirm that the target hostname and every requested VLAN ID/Name pair exist on the device. Any mismatch triggers a clear alert banner on the frontend.
+
+## 5. Evidence & Deliverables
+### Functional Frontend
+![Frontend Screenshot](screenshots/frontend_ui.png)
+
+### Switch CLI Verification (`show vlan brief` & Hostname)
+![Switch CLI Screenshot](screenshots/switch_cli.png)
+
+### Validation & Deviation Alerts
+![Validation Alert Screenshot](screenshots/validation_alert.png)
+
+### Configuration Backup File
+* Stored directly in this repository under the [`backups/`](./backups/) directory.
