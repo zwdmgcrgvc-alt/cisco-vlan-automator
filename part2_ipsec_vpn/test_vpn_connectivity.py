@@ -1,3 +1,4 @@
+import json
 import os
 import subprocess
 import requests
@@ -49,12 +50,19 @@ def ping_endpoint(target_ip, count=4):
     return False, f"ALERT: ICMP connectivity to {target_ip} FAILED (100% packet loss)."
 
 
-def send_alert(message):
-    """Sends alert notification (console + optional Slack/Teams webhook)."""
-    print(f"\n[CRITICAL ALERT] {message}")
+def send_alert(message, tier="VPN_HEALTH_CHECK"):
+    """Sends structured JSON alert notification (console + optional Slack/Teams webhook)."""
+    payload = {
+        "severity": "CRITICAL",
+        "service": "site-to-site-ipsec-vpn",
+        "tunnel": "VPN_TO_PALOALTO <-> IPSEC_TO_FGT",
+        "failed_tier": tier,
+        "error_detail": message,
+    }
+    print(f"\n[CRITICAL ALERT] {json.dumps(payload, indent=2)}")
     webhook_url = os.environ.get("ALERT_WEBHOOK_URL")
     if webhook_url:
-        requests.post(webhook_url, json={"text": message}, timeout=5)
+        requests.post(webhook_url, json=payload, timeout=5)
 
 
 if __name__ == "__main__":
@@ -65,7 +73,7 @@ if __name__ == "__main__":
     )
     print(fgt_msg)
     if not fgt_ok:
-        send_alert(fgt_msg)
+        send_alert(fgt_msg, tier="Tier 2 - FortiGate Control-Plane SA")
 
     pa_ok, pa_msg = check_paloalto_tunnel(
         "http://127.0.0.1:8082",
@@ -74,9 +82,9 @@ if __name__ == "__main__":
     )
     print(pa_msg)
     if not pa_ok:
-        send_alert(pa_msg)
+        send_alert(pa_msg, tier="Tier 2 - Palo Alto Control-Plane SA")
 
     ping_ok, ping_msg = ping_endpoint("127.0.0.1")
     print(ping_msg)
     if not ping_ok:
-        send_alert(ping_msg)
+        send_alert(ping_msg, tier="Tier 3 - Data-Plane ICMP Reachability")
