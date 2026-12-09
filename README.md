@@ -59,3 +59,25 @@ This project is a Python-based network automation tool featuring a **Flask** web
 
 ### Configuration Backup File
 * Stored directly in this repository under the [`backups/`](./backups/) directory.
+
+---
+
+## Part 2: Multi-Vendor IPsec VPN Automation Plan (FortiGate ↔ Palo Alto)
+### Overview & Deliverables
+This repository also contains the architectural automation plan and conceptual scripts for provisioning and validating a route-based Site-to-Site IPsec VPN (`169.255.1.0/30`, IKEv2, AES-256/SHA-256/DH14) between **Fortinet FortiGate** and **Palo Alto Networks NGFW**:
+
+* **Detailed Automation Plan:** [`part2_ipsec_vpn/IPSEC_VPN_AUTOMATION_PLAN.md`](./part2_ipsec_vpn/IPSEC_VPN_AUTOMATION_PLAN.md)
+* **Provisioning Script (REST / XML API):** [`part2_ipsec_vpn/deploy_ipsec_vpn.py`](./part2_ipsec_vpn/deploy_ipsec_vpn.py)
+* **Tunnel & Connectivity Validation Script:** [`part2_ipsec_vpn/test_vpn_connectivity.py`](./part2_ipsec_vpn/test_vpn_connectivity.py)
+
+### Running the Part 2 Scripts
+```bash
+# Deploy IPsec Phase 1/2, tunnel interfaces, and static routes
+python part2_ipsec_vpn/deploy_ipsec_vpn.py
+
+# Validate tunnel SA states and cross-tunnel ICMP reachability
+python part2_ipsec_vpn/test_vpn_connectivity.py
+```
+
+### Part 2 Validation & Alerting Evidence
+![IPsec VPN Simulation Output](screenshots/vpn_simulation.png)
