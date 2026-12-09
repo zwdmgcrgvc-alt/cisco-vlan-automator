@@ -1,0 +1,41 @@
+# Single Source of Truth: Site-to-Site IPsec VPN (FortiGate <-> Palo Alto)
+vpn_shared_params:
+  ike_version: 2
+  phase1_proposal:
+    encryption: aes256
+    hash: sha256
+    dh_group: 14
+    lifetime_seconds: 28800
+    dpd_mode: on-idle
+    dpd_interval: 10
+    dpd_retry: 3
+  phase2_proposal:
+    encryption: aes256
+    hash: sha256
+    pfs_dh_group: 14
+    lifetime_seconds: 3600
+  tunnel_network: "169.255.1.0/30"
+
+fortigate_site_a:
+  hostname: "FGT-SITE-A"
+  mgmt_ip: "203.0.113.10"
+  wan_interface: "port1"
+  wan_ip: "203.0.113.10/24"
+  tunnel_interface: "VPN_TO_PALOALTO"
+  tunnel_ip: "169.255.1.1/30"
+  remote_tunnel_ip: "169.255.1.2"
+  local_subnet: "10.10.0.0/16"
+  remote_subnet: "10.20.0.0/16"
+  peer_wan_ip: "198.51.100.20"
+
+paloalto_site_b:
+  hostname: "PA-SITE-B"
+  mgmt_ip: "198.51.100.20"
+  wan_interface: "ethernet1/1"
+  wan_ip: "198.51.100.20/24"
+  tunnel_interface: "tunnel.1"
+  tunnel_ip: "169.255.1.2/30"
+  next_hop_ip: "169.255.1.1"
+  local_subnet: "10.20.0.0/16"
+  remote_subnet: "10.10.0.0/16"
+  peer_wan_ip: "203.0.113.10"
