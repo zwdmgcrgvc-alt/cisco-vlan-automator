@@ -2,3 +2,6 @@ __pycache__/
 *.pyc
 venv/
 mock_cisco_switch.py
+.DS_Store
+**/.DS_Store
+mock_firewalls.py
