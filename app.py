@@ -6,7 +6,6 @@ from netmiko import ConnectHandler, NetmikoTimeoutException, NetmikoAuthenticati
 
 app = Flask(__name__)
 
-# Ensure backup directory exists
 BACKUP_DIR = "backups"
 os.makedirs(BACKUP_DIR, exist_ok=True)
 
@@ -21,25 +20,30 @@ def automate_switch(device_info, hostname, vlans):
         with ConnectHandler(**device_info) as net_connect:
             net_connect.enable()
 
-            # 1. Build Configuration Commands
-            config_commands = [f"hostname {hostname}"]
+            # 1. Enter Global Configuration Mode
+            logs.append("Applying VLAN and Hostname configurations...")
+            net_connect.send_command_timing("configure terminal")
+
+            # 2. Configure VLANs
             for vlan in vlans:
-                config_commands.append(f"vlan {vlan['id']}")
-                config_commands.append(f"name {vlan['name']}")
-            config_commands.append("exit")
+                net_connect.send_command_timing(f"vlan {vlan['id']}")
+                net_connect.send_command_timing(f"name {vlan['name']}")
+                net_connect.send_command_timing("exit")
 
-            # 2. Apply Configuration
-            logs.append("Applying Hostname and VLAN configurations...")
-            net_connect.send_config_set(config_commands)
+            # 3. Configure Hostname
+            net_connect.send_command_timing(f"hostname {hostname}")
+            net_connect.send_command_timing("end")
+            net_connect.find_prompt()
 
-            # 3. Save Configuration to NVRAM
+            # 4. Save Configuration to NVRAM
             logs.append("Saving configuration to NVRAM...")
-            save_output = net_connect.save_config()
-            logs.append(f"Save status: {save_output.strip().splitlines()[-1]}")
+            save_output = net_connect.send_command_timing("write memory")
+            last_line = save_output.strip().splitlines()[-1] if save_output.strip() else "[OK]"
+            logs.append(f"Save status: {last_line}")
 
-            # 4. Configuration Backup
+            # 5. Configuration Backup
             logs.append("Backing up running configuration...")
-            running_config = net_connect.send_command("show running-config")
+            running_config = net_connect.send_command_timing("show running-config")
             timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
             backup_filename = os.path.join(BACKUP_DIR, f"{hostname}_{timestamp}.txt")
 
@@ -47,10 +51,9 @@ def automate_switch(device_info, hostname, vlans):
                 f.write(running_config)
             logs.append(f"Backup saved locally to: {backup_filename}")
 
-            # 5. Configuration Validation
+            # 6. Configuration Validation
             logs.append("Validating applied configuration...")
-            
-            # Validate Hostname
+
             expected_hostname_cmd = f"hostname {hostname}"
             if expected_hostname_cmd not in running_config:
                 alerts.append(
@@ -58,10 +61,8 @@ def automate_switch(device_info, hostname, vlans):
                     f"but it was not found in the running configuration."
                 )
 
-            # Validate VLANs using 'show vlan brief'
-            vlan_output = net_connect.send_command("show vlan brief")
+            vlan_output = net_connect.send_command_timing("show vlan brief")
             for vlan in vlans:
-                # Regex checks for exact VLAN ID and Name on the same line
                 pattern = rf"^{vlan['id']}\s+{re.escape(vlan['name'])}\s+"
                 if not re.search(pattern, vlan_output, re.MULTILINE):
                     alerts.append(
@@ -88,9 +89,8 @@ def index():
     alerts = []
 
     if request.method == "POST":
-        # Device credentials
         device_info = {
-            "device_type": "cisco_ios",
+            "device_type": "cisco_ios", "port": 2222,
             "host": request.form.get("ip_address").strip(),
             "username": request.form.get("username").strip(),
             "password": request.form.get("password"),
@@ -99,7 +99,6 @@ def index():
 
         hostname = request.form.get("hostname").strip()
 
-        # Collect VLAN inputs
         vlan_ids = request.form.getlist("vlan_id")
         vlan_names = request.form.getlist("vlan_name")
 
