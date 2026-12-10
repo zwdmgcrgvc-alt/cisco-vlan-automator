@@ -50,12 +50,13 @@ def ping_endpoint(target_ip, count=4):
     return False, f"ALERT: ICMP connectivity to {target_ip} FAILED (100% packet loss)."
 
 
-def send_alert(message, tier="VPN_HEALTH_CHECK"):
+def send_alert(message, device="Site-to-Site VPN", tunnel="VPN_TO_PALOALTO <-> IPSEC_TO_FGT", tier="VPN_HEALTH_CHECK"):
     """Sends structured JSON alert notification (console + optional Slack/Teams webhook)."""
     payload = {
         "severity": "CRITICAL",
         "service": "site-to-site-ipsec-vpn",
-        "tunnel": "VPN_TO_PALOALTO <-> IPSEC_TO_FGT",
+        "device": device,
+        "tunnel": tunnel,
         "failed_tier": tier,
         "error_detail": message,
     }
@@ -73,7 +74,12 @@ if __name__ == "__main__":
     )
     print(fgt_msg)
     if not fgt_ok:
-        send_alert(fgt_msg, tier="Tier 2 - FortiGate Control-Plane SA")
+        send_alert(
+            fgt_msg,
+            device="FortiGate (Site A)",
+            tunnel="VPN_TO_PALOALTO",
+            tier="Tier 2 - FortiGate Control-Plane SA",
+        )
 
     pa_ok, pa_msg = check_paloalto_tunnel(
         "http://127.0.0.1:8082",
@@ -82,9 +88,19 @@ if __name__ == "__main__":
     )
     print(pa_msg)
     if not pa_ok:
-        send_alert(pa_msg, tier="Tier 2 - Palo Alto Control-Plane SA")
+        send_alert(
+            pa_msg,
+            device="Palo Alto (Site B)",
+            tunnel="IPSEC_TO_FGT",
+            tier="Tier 2 - Palo Alto Control-Plane SA",
+        )
 
     ping_ok, ping_msg = ping_endpoint("127.0.0.1")
     print(ping_msg)
     if not ping_ok:
-        send_alert(ping_msg, tier="Tier 3 - Data-Plane ICMP Reachability")
+        send_alert(
+            ping_msg,
+            device="End-to-End Tunnel (169.255.1.0/30)",
+            tunnel="VPN_TO_PALOALTO <-> IPSEC_TO_FGT",
+            tier="Tier 3 - Data-Plane ICMP Reachability",
+        )
