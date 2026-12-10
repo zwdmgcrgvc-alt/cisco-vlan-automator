@@ -110,3 +110,82 @@ An automation script must execute tasks in strict dependency order on both firew
 The screenshot below demonstrates the automated pre-deployment alerting (detecting down tunnels), REST/XML API provisioning on both FortiGate and Palo Alto, and post-deployment tunnel SA & ICMP reachability verification:
 
 ![IPsec VPN Automation & Validation Output](../screenshots/vpn_simulation.png)
+
+---
+
+## 9. Equivalent Native Firewall CLI Configurations (Reference)
+To ensure clarity across network engineering teams, the REST/XML API payloads in `deploy_ipsec_vpn.py` correspond directly to the following vendor-native CLI configurations:
+
+### FortiGate (FortiOS CLI)
+```text
+config vpn ipsec phase1-interface
+    edit "VPN_TO_PALOALTO"
+        set interface "port1"
+        set ike-version 2
+        set peertype any
+        set net-device disable
+        set proposal aes256-sha256
+        set dpd on-idle
+        set dhgrp 14
+        set remote-gw 198.51.100.20
+        set psksecret <SECRET_PSK>
+        set keylife 28800
+    next
+end
+
+config vpn ipsec phase2-interface
+    edit "VPN_TO_PALOALTO_P2"
+        set phase1name "VPN_TO_PALOALTO"
+        set proposal aes256-sha256
+        set dhgrp 14
+        set keylifeseconds 3600
+    next
+end
+
+config system interface
+    edit "VPN_TO_PALOALTO"
+        set ip 169.255.1.1 255.255.255.255
+        set remote-ip 169.255.1.2 255.255.255.252
+        set allowaccess ping
+    next
+end
+
+config router static
+    edit 0
+        set dst 10.20.0.0 255.255.0.0
+        set device "VPN_TO_PALOALTO"
+    next
+end
+```
+
+### Palo Alto Networks (PAN-OS Set CLI)
+```text
+set network ike crypto-profiles ike-crypto-profiles IKE-AES256-SHA256-DH14 encryption aes-256-cbc hash sha256 dh-group group14 lifetime hours 8
+set network ike crypto-profiles ipsec-crypto-profiles IPSEC-AES256-SHA256-DH14 esp encryption aes-256-cbc authentication sha256 dh-group group14 lifetime hours 1
+
+set network interface tunnel units tunnel.1 ip 169.255.1.2/30
+set zone VPN-Zone network layer3 tunnel.1
+set network virtual-router default interface tunnel.1
+
+set network ike gateway IKE_GW_FGT protocol ikev2 dpd enable yes ike-crypto-profile IKE-AES256-SHA256-DH14
+set network ike gateway IKE_GW_FGT local-address interface ethernet1/1 ip 198.51.100.20/24
+set network ike gateway IKE_GW_FGT peer-address ip 203.0.113.10
+set network ike gateway IKE_GW_FGT authentication pre-shared-key key <SECRET_PSK>
+
+set network tunnel ipsec IPSEC_TO_FGT auto-key ike-gateway IKE_GW_FGT ipsec-crypto-profile IPSEC-AES256-SHA256-DH14
+set network tunnel ipsec IPSEC_TO_FGT tunnel-interface tunnel.1
+set network virtual-router default routing-table ip static-route TO-FGT-LAN destination 10.10.0.0/16 interface tunnel.1 nexthop ip-address 169.255.1.1
+commit
+```
+
+---
+
+## 10. Alerting Escalation Matrix & Rollback Strategy
+When `test_vpn_connectivity.py` detects a failure, it classifies the root cause before firing a structured alert:
+
+| Validation Check Failed | Likely Root Cause | Automated Remediation / Alert Action |
+| :--- | :--- | :--- |
+| **Palo Alto Commit Job Failed** | Syntax error, duplicate object, or locked candidate config | Trigger `revert config` API call; send Sev-2 alert to NetOps webhook. |
+| **Phase 1 IKE SA Down** | PSK mismatch, IKEv1/v2 mismatch, or UDP 500/4500 blocked | Log peer IP & proposal hash; alert Security Engineering to audit firewall ACLs. |
+| **Phase 2 IPsec SA Down** | PFS DH group mismatch or asymmetric Proxy IDs (`0.0.0.0/0`) | Automatically trigger rollback to pre-change configuration snapshot. |
+| **SA Up, but ICMP Ping Fails** | Missing static route, missing Security Policy, or accidental SNAT | Flag policy/routing drift in alert payload with diagnostic CLI output attached. |
