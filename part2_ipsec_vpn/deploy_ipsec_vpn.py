@@ -14,7 +14,7 @@ VPN_CONFIG = {
     "p1_lifetime": 28800,
     "p2_lifetime": 3600,
     "fortigate": {
-        "host": "http://127.0.0.1:8081",
+        "host": "https://203.0.113.10",
         "token": os.environ.get("FGT_API_TOKEN", "fgt-api-token"),
         "wan_if": "port1",
         "peer_ip": "198.51.100.20",
@@ -25,7 +25,7 @@ VPN_CONFIG = {
         "remote_subnet": "10.20.0.0/16",
     },
     "paloalto": {
-        "host": "http://127.0.0.1:8082",
+        "host": "https://198.51.100.20",
         "api_key": os.environ.get("PA_API_KEY", "pa-api-key"),
         "wan_if": "ethernet1/1",
         "peer_ip": "203.0.113.10",

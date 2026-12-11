@@ -68,7 +68,7 @@ def send_alert(message, device="Site-to-Site VPN", tunnel="VPN_TO_PALOALTO <-> I
 
 if __name__ == "__main__":
     fgt_ok, fgt_msg = check_fortigate_tunnel(
-        "http://127.0.0.1:8081",
+        "https://203.0.113.10",
         os.environ.get("FGT_API_TOKEN", "fgt-api-token"),
         "VPN_TO_PALOALTO",
     )
@@ -82,7 +82,7 @@ if __name__ == "__main__":
         )
 
     pa_ok, pa_msg = check_paloalto_tunnel(
-        "http://127.0.0.1:8082",
+        "https://198.51.100.20",
         os.environ.get("PA_API_KEY", "pa-api-key"),
         "IPSEC_TO_FGT",
     )
@@ -95,7 +95,7 @@ if __name__ == "__main__":
             tier="Tier 2 - Palo Alto Control-Plane SA",
         )
 
-    ping_ok, ping_msg = ping_endpoint("127.0.0.1")
+    ping_ok, ping_msg = ping_endpoint("169.255.1.2")
     print(ping_msg)
     if not ping_ok:
         send_alert(

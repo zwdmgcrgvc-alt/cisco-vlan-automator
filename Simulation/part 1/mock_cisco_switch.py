@@ -1,3 +1,4 @@
+import re
 import socket
 import threading
 import paramiko
@@ -38,7 +39,11 @@ class CiscoSwitchState:
             return ""
         elif self.in_config_mode:
             if cmd.startswith("hostname "):
-                self.hostname = cmd.split(" ", 1)[1].strip()
+                candidate = cmd.split(" ", 1)[1].strip()
+                if re.fullmatch(r"[A-Za-z0-9-]+", candidate):
+                    self.hostname = candidate
+                else:
+                    return "% Invalid input detected at '^' marker." 
             elif cmd.startswith("vlan "):
                 self.current_vlan = cmd.split(" ", 1)[1].strip()
                 if self.current_vlan not in self.vlans:
