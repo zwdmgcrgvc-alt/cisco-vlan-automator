@@ -1,0 +1,15 @@
+Building configuration...
+Current configuration : 1024 bytes
+!
+hostname SWITCH_AUTOMATIZADO
+!
+vlan 10
+ name VLAN_DATOS
+vlan 20
+ name VLAN_VOZ
+vlan 50
+ name VLAN_SEGURIDAD
+vlan 51
+ name VLAN_TEST
+!
+end
