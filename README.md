@@ -30,7 +30,14 @@ This project is a Python-based network automation tool featuring a **Flask** web
    pip install -r requirements.txt
    ```
 
-### 3. Running the Application & Interacting with the Frontend
+### 3. Local Switch Simulator (Optional Testing Without Hardware)
+If you do not have a physical Cisco switch available, start the included Python/Paramiko SSH simulator in a separate terminal before launching the web app:
+```bash
+python "Simulation/part 1/mock_cisco_switch.py"
+```
+*(Listens on `127.0.0.1:2222` with credentials `admin` / `cisco`.)*
+
+### 4. Running the Application & Interacting with the Frontend
 1. Start the Flask server:
    ```bash
    python app.py
@@ -45,13 +52,13 @@ This project is a Python-based network automation tool featuring a **Flask** web
    * **VLAN Configuration:** Review or edit the pre-loaded VLANs (`10: VLAN_DATOS`, `20: VLAN_VOZ`, `50: VLAN_SEGURIDAD`), or click **+ Add Another VLAN** to add extra entries.
    * **Execute:** Click **Apply, Save, Backup & Validate**. The page displays a step-by-step execution log and raises a red alert banner if any configuration deviation is detected.
 
-### 4. Implementation Notes
+### 5. Implementation Notes
 * **SSH Port Configuration:** `app.py` is currently configured to connect on TCP port `2222` for local Cisco IOS SSH simulator testing (`127.0.0.1:2222`). For production switches using standard SSH, update `"port": 2222` to `"port": 22` in `app.py`.
 * **NVRAM Persistence:** Executes `write memory` after applying VLAN and hostname changes to persist the running configuration to startup-config (NVRAM).
 * **Backup Naming Convention:** Backups are saved locally inside the `backups/` directory using the format `<HOSTNAME>_<YYYYMMDD_HHMMSS>.txt`.
 * **Validation Logic:** Post-deployment, the script inspects `show running-config` and `show vlan brief` using regular expressions to confirm that the target hostname and every requested VLAN ID/Name pair exist on the device. Any mismatch triggers a clear alert banner on the frontend.
 
-### 5. Part 1 Evidence & Deliverables
+### 6. Part 1 Evidence & Deliverables
 #### Functional Frontend
 ![Frontend Screenshot](screenshots/frontend_ui.png)
 
@@ -76,6 +83,11 @@ This section covers the architectural automation plan and conceptual scripts for
 * **Tunnel & Connectivity Validation Script:** [`part2_ipsec_vpn/test_vpn_connectivity.py`](./part2_ipsec_vpn/test_vpn_connectivity.py)
 
 ### 2. Installation & Running the Part 2 Scripts
+*(Optional)* To test locally without live FortiGate or Palo Alto appliances, start the included API simulator in a separate terminal first:
+```bash
+python "Simulation/part 2/mock_firewalls.py"
+```
+
 1. **Install the required `requests` HTTP library (or install all dependencies via `requirements.txt`):**
    ```bash
    pip install requests

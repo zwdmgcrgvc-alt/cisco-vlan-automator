@@ -1,3 +1,4 @@
+
 # Automation Plan: Site-to-Site IPsec VPN (FortiGate ↔ Palo Alto)
 
 ## 1. Executive Summary & Topology Overview
@@ -106,6 +107,13 @@ An automation script must execute tasks in strict dependency order on both firew
 
 ---
 
+## 7. Included Optional Artifacts
+* **`deploy_ipsec_vpn.py`:** Sample Python script demonstrating REST/XML API provisioning for FortiGate and Palo Alto using the centralized `VPN_CONFIG` dictionary.
+* **`test_vpn_connectivity.py`:** Post-deployment validation script verifying tunnel SA status via API, running cross-tunnel ICMP reachability tests, and emitting structured JSON alerts.
+* **`../Simulation/part 2/mock_firewalls.py`:** Local Flask-based API simulator emulating FortiOS REST (`/api/v2/`) and PAN-OS XML (`/api/`) endpoints for end-to-end validation.
+
+---
+
 ## 8. Execution & Validation Evidence
 The screenshot below demonstrates the automated pre-deployment alerting (detecting down tunnels), REST/XML API provisioning on both FortiGate and Palo Alto, and post-deployment tunnel SA & ICMP reachability verification:
 
@@ -180,12 +188,34 @@ commit
 
 ---
 
-## 10. Alerting Escalation Matrix & Rollback Strategy
-When `test_vpn_connectivity.py` detects a failure, it classifies the root cause before firing a structured alert:
+## 10. Structured JSON Alert Payload & Escalation Matrix
+When `test_vpn_connectivity.py` detects a failure or configuration drift, it classifies the root cause and dispatches a structured JSON payload to the monitoring webhook (Slack, Microsoft Teams, or PagerDuty) so on-call engineers receive immediate diagnostic context:
 
-| Validation Check Failed | Likely Root Cause | Automated Remediation / Alert Action |
-| :--- | :--- | :--- |
-| **Palo Alto Commit Job Failed** | Syntax error, duplicate object, or locked candidate config | Trigger `revert config` API call; send Sev-2 alert to NetOps webhook. |
-| **Phase 1 IKE SA Down** | PSK mismatch, IKEv1/v2 mismatch, or UDP 500/4500 blocked | Log peer IP & proposal hash; alert Security Engineering to audit firewall ACLs. |
-| **Phase 2 IPsec SA Down** | PFS DH group mismatch or asymmetric Proxy IDs (`0.0.0.0/0`) | Automatically trigger rollback to pre-change configuration snapshot. |
-| **SA Up, but ICMP Ping Fails** | Missing static route, missing Security Policy, or accidental SNAT | Flag policy/routing drift in alert payload with diagnostic CLI output attached. |
+### Sample Structured JSON Alert Payload
+```json
+{
+  "alert_id": "VPN-20261210-001",
+  "severity": "CRITICAL",
+  "service": "site-to-site-ipsec-vpn",
+  "device": "FortiGate (Site A)",
+  "tunnel": "VPN_TO_PALOALTO",
+  "peers": {
+    "fortigate_wan": "203.0.113.10",
+    "paloalto_wan": "198.51.100.20",
+    "tunnel_subnet": "169.255.1.0/30"
+  },
+  "failed_tier": "Tier 2 - Control-Plane Phase 2 SA",
+  "error_detail": "FortiGate Phase 1 is UP, but Phase 2 Proxy ID status is DOWN.",
+  "recommended_action": "Verify matching PFS DH Group (Group 14) and universal Proxy IDs (0.0.0.0/0) on Palo Alto.",
+  "auto_rollback_triggered": true
+}
+```
+
+### Diagnostic Escalation & Rollback Matrix
+
+| Failure Stage | Symptom Detected | Likely Root Cause | Automated Alert & Remediation Action |
+| :--- | :--- | :--- | :--- |
+| **Palo Alto Commit Failure** | Commit job returns error or timeout | Syntax error, duplicate object, or locked candidate config | Trigger `revert config` API call; send Sev-2 JSON alert to NetOps webhook. |
+| **Phase 1 (IKE SA) Failure** | No active IKEv2 SA on UDP `500`/`4500` | Pre-Shared Key (PSK) mismatch, IKEv1/IKEv2 mismatch, or ISP blocking UDP 500/4500 | Send **Sev-1 JSON alert** to Security Ops; audit `psksecret` hash and WAN ACLs. |
+| **Phase 2 (IPsec SA) Failure** | Phase 1 UP, but Phase 2 `proxyid` is `DOWN` | Mismatched PFS Diffie-Hellman group (`dhgrp 14`), encryption mismatch, or asymmetric Proxy IDs | Trigger **automated rollback** to pre-change config snapshot and notify NetOps. |
+| **Data-Plane Ping Failure** | Phase 1 & Phase 2 UP, but ICMP `169.255.1.1` ↔ `169.255.1.2` fails | Missing static route, missing Security Policy rule, or accidental outbound SNAT on WAN | Attach routing table diagnostics (`get router info routing-table` / `show routing route`) to alert ticket. |
